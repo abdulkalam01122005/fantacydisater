@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disaster Community - Real-Time Alerts & Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #FF6B6B;
+            --secondary: #4ECDC4;
+            --accent: #FFE66D;
+            --dark: #2C3E50;
+            --light: #ECF0F1;
+            --danger: #E74C3C;
+            --success: #2ECC71;
+            --warning: #F39C12;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--dark);
+            overflow-x: hidden;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .navbar-brand {
+            color: var(--primary);
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .navbar-menu {
+            display: flex;
+            gap: 1rem;
+            list-style: none;
+        }
+
+        .navbar-menu a {
+            color: white;
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .navbar-menu a:hover,
+        .navbar-menu a.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .user-info {
+            color: var(--secondary);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        /* MAIN CONTAINER */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            background: white;
+            min-height: 100vh;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* HOME PAGE */
+        .home-hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--danger) 100%);
+            color: white;
+            padding: 4rem 2rem;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 3rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .home-hero h1 {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .home-hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .home-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--secondary) 0%, #2a9d8f 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card h3 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card p {
+            font-size: 1rem;
+        }
+
+        /* ALERTS PAGE */
+        .alerts-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .alerts-header h1 {
+            color: var(--primary);
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .filters-section {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 0.7rem;
+            border: 2px solid var(--secondary);
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
+        }
+
+        .clear-btn {
+            background: var(--warning);
+            color: white;
+            border: none;
+            padding: 0.7rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            align-self: flex-end;
+        }
+
+        .clear-btn:hover {
+            background: #e67e22;
+            transform: scale(1.05);
+        }
+
+        .alerts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .alert-card {
+            background: white;
+            border: 2px solid var(--light);
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .alert-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+            border-color: var(--primary);
+        }
+
+        .alert-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .alert-type {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-card h3 {
+            color: var(--dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .alert-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .severity {
+            padding: 0.3rem 0.8rem;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .severity.critical {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .severity.high {
+            background: #e67e22;
+            color: white;
+        }
+
+        .severity.medium {
+            background: #f39c12;
+            color: white;
+        }
+
+        .severity.low {
+            background: #27ae60;
+            color: white;
+        }
+
+        .alert-description {
+            color: var(--gray-600);
+            margin: 1rem 0;
+            line-height: 1.5;
+        }
+
+        .alert-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--gray-200);
+            font-size: 0.85rem;
+            color: var(--gray-600);
+        }
+
+        /* REPORT PAGE */
+        .report-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .report-container h1 {
+            color: var(--primary);
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--dark);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--secondary);
+            border-radius: 5px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(255, 107, 107, 0.3);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--danger) 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.3);
+        }
+
+        .success-message {
+            background: var(--success);
+            color: white;
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 2rem;
+            text-align: center;
+            animation: slideIn 0.3s ease-in;
+        }
+
+        /* DASHBOARD PAGE */
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-header h1 {
+            color: var(--primary);
+        }
+
+        .researcher-only {
+            background: var(--warning);
+            color: white;
+            padding: 1rem;
+            border-radius: 5px;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            background: var(--light);
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container h3 {
+            color: var(--dark);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .chart-container canvas {
+            max-height: 300px;
+        }
+
+        .export-section {
+            text-align: center;
+            padding: 2rem;
+            background: var(--light);
+            border-radius: 10px;
+        }
+
+        /* AUTH PAGES */
+        .auth-container {
+            max-width: 450px;
+            margin: 3rem auto;
+        }
+
+        .auth-form {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--gray-200);
+        }
+
+        .auth-form h2 {
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 1.75rem;
+            font-weight: 800;
+        }
+
+        .form-toggle {
+            text-align: center;
+            margin-top: 1rem;
+            color: var(--gray-600);
+        }
+
+        .form-toggle a {
+            color: var(--primary);
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .form-toggle a:hover {
+            text-decoration: underline;
+        }
+
+        /* FOOTER */
+        .footer {
+            background: var(--dark);
+            color: white;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+
+        .footer p {
+            margin: 0.5rem 0;
+            font-size: 0.95rem;
+        }
+
+        /* ABOUT PAGE */
+        .about-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .about-container h1 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        .about-section {
+            background: var(--light);
+            padding: 2rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        .about-section h2 {
+            color: var(--dark);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .about-section ul {
+            margin-left: 2rem;
+            color: var(--gray-600);
+            line-height: 1.8;
+        }
+
+        .about-section li {
+            margin-bottom: 0.5rem;
+        }
+
+        /* NO DATA MESSAGE */
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: var(--gray-600);
+        }
+
+        .no-data p {
+            font-size: 1.1rem;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .navbar-menu {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.75rem;
+            }
+
+            .navbar-menu a {
+                font-size: 0.85rem;
+            }
+
+            .home-hero h1 {
+                font-size: 2rem;
+            }
+
+            .alerts-grid,
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .filters-section {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .hero-buttons .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 0;
+            }
+
+            .navbar {
+                padding: 0.75rem 1rem;
+            }
+
+            .navbar-menu {
+                gap: 0.5rem;
+            }
+
+            .navbar-menu a {
+                padding: 0.3rem;
+                font-size: 0.8rem;
+            }
+
+            .home-hero {
+                padding: 3rem 1rem;
+            }
+
+            .home-hero h1 {
+                font-size: 1.5rem;
+            }
+
+            .home-stats {
+                margin: 2rem 1rem;
+                gap: 1rem;
+            }
+
+            .alerts-grid {
+                padding: 0 1rem 1rem 1rem;
+                gap: 1rem;
+            }
+
+            .filters-section {
+                margin: 0 1rem 1rem 1rem;
+                padding: 1rem;
+            }
+
+            .charts-grid {
+                padding: 0 1rem;
+            }
+        }
+
+        /* LOADING SPINNER */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid var(--gray-200);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* LIVE FEED BADGE */
+        .live-badge {
+            display: inline-block;
+            background: #dc2626;
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            animation: pulse 2s infinite;
+            margin-top: 1rem;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+    </style>
+    </style>
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <div class="navbar-brand">🚨 Disaster Community</div>
+        <ul class="navbar-menu">
+            <li><a class="nav-link active" data-page="home">Home</a></li>
+            <li><a class="nav-link" data-page="alerts">Alerts</a></li>
+            <li><a class="nav-link" data-page="report">Report</a></li>
+            <li><a class="nav-link" data-page="dashboard">Dashboard</a></li>
+            <li><a class="nav-link" data-page="about">About</a></li>
+        </ul>
+        <div id="user-section">
+            <a class="nav-link" data-page="login">Login/Register</a>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container">
+        
+        <!-- HOME PAGE -->
+        <div id="home" class="page active">
+            <div class="home-hero">
+                <h1>🌍 Disaster Community Platform</h1>
+                <p>Real-time alerts, community reporting, and disaster response coordination</p>
+            </div>
+
+            <div class="home-stats">
+                <div class="stat-card">
+                    <h3 id="active-alerts-count">0</h3>
+                    <p>Active Alerts</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="total-reports-count">0</h3>
+                    <p>Reports Submitted</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="users-count">0</h3>
+                    <p>Active Users</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="responses-count">0</h3>
+                    <p>Coordinated Responses</p>
+                </div>
+            </div>
+
+            <div style="background: var(--light); padding: 2rem; border-radius: 10px; text-align: center;">
+                <h2>Welcome to Disaster Community</h2>
+                <p style="margin: 1rem 0; color: #666;">
+                    This platform helps communities stay informed about disasters, report incidents, 
+                    and coordinate emergency responses in real-time.
+                </p>
+                <button class="submit-btn" onclick="goToPage('alerts')" style="max-width: 300px; margin: 0 auto; display: block;">
+                    View Live Alerts
+                </button>
+            </div>
+        </div>
+
+        <!-- ALERTS PAGE -->
+        <div id="alerts" class="page">
+            <div class="alerts-header">
+                <h1>🚨 Live Disaster Alerts</h1>
+                <p>Stay informed about disasters happening around the world</p>
+            </div>
+
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Disaster Type</label>
+                    <select id="type-filter">
+                        <option value="">All Types</option>
+                        <option value="earthquake">Earthquake</option>
+                        <option value="flood">Flood</option>
+                        <option value="hurricane">Hurricane</option>
+                        <option value="wildfire">Wildfire</option>
+                        <option value="tornado">Tornado</option>
+                        <option value="tsunami">Tsunami</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Severity</label>
+                    <select id="severity-filter">
+                        <option value="">All Levels</option>
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Status</label>
+                    <select id="status-filter">
+                        <option value="">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="ongoing">Ongoing</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                </div>
+                <button class="clear-btn" onclick="clearFilters()">Clear Filters</button>
+            </div>
+
+            <div id="alerts-list" class="alerts-grid"></div>
+        </div>
+
+        <!-- REPORT PAGE -->
+        <div id="report" class="page">
+            <div class="report-container">
+                <h1>📝 Report a Disaster</h1>
+                <div id="report-message"></div>
+                <form id="report-form" onsubmit="submitReport(event)">
+                    <div class="form-group">
+                        <label>Disaster Type *</label>
+                        <select id="report-type" required>
+                            <option value="">Select Type</option>
+                            <option value="earthquake">Earthquake</option>
+                            <option value="flood">Flood</option>
+                            <option value="hurricane">Hurricane</option>
+                            <option value="wildfire">Wildfire</option>
+                            <option value="tornado">Tornado</option>
+                            <option value="tsunami">Tsunami</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Severity Level *</label>
+                        <select id="report-severity" required>
+                            <option value="">Select Severity</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Location *</label>
+                        <input type="text" id="report-location" placeholder="City, Country" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <textarea id="report-description" placeholder="Describe what happened..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Affected Population</label>
+                        <input type="number" id="report-affected" placeholder="Number of people affected" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Contact Information</label>
+                        <input type="email" id="report-contact" placeholder="Your email">
+                    </div>
+
+                    <button type="submit" class="submit-btn">📤 Submit Report</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- DASHBOARD PAGE -->
+        <div id="dashboard" class="page">
+            <div class="dashboard-header">
+                <h1>📊 Analytics Dashboard</h1>
+            </div>
+
+            <div class="researcher-only" id="researcher-badge" style="display: none;">
+                📚 Researcher Dashboard - Advanced Analytics
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>Disasters by Type</h3>
+                    <canvas id="typeChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Severity Distribution</h3>
+                    <canvas id="severityChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Status Overview</h3>
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>Reports Timeline</h3>
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="export-section">
+                <h3>Export Data</h3>
+                <button class="submit-btn" onclick="exportData()" style="max-width: 300px; margin: 1rem auto; display: block;">
+                    📥 Download Analytics Report
+                </button>
+            </div>
+        </div>
+
+        <!-- ABOUT PAGE -->
+        <div id="about" class="page">
+            <div style="max-width: 800px; margin: 0 auto;">
+                <h1 style="color: var(--primary); margin-bottom: 1rem;">About Disaster Community</h1>
+                
+                <div style="background: var(--light); padding: 2rem; border-radius: 10px; margin-bottom: 2rem;">
+                    <h2>Our Mission</h2>
+                    <p>To provide real-time disaster information and enable communities to respond effectively to emergencies.</p>
+                </div>
+
+                <div style="background: white; border-left: 4px solid var(--primary); padding: 1.5rem; margin-bottom: 2rem; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                    <h3>Key Features</h3>
+                    <ul style="margin-left: 2rem; color: #666;">
+                        <li>🚨 Real-time disaster alerts</li>
+                        <li>📝 Community reporting system</li>
+                        <li>📊 Advanced analytics dashboard</li>
+                        <li>🌍 Global disaster tracking</li>
+                        <li>👥 Coordinated emergency response</li>
+                        <li>📱 Responsive mobile design</li>
+                    </ul>
+                </div>
+
+                <div style="background: var(--secondary); color: white; padding: 2rem; border-radius: 10px; text-align: center;">
+                    <h3>Contact & Support</h3>
+                    <p>Email: support@disastercommunity.com</p>
+                    <p>Phone: +1-800-DISASTER</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOGIN PAGE -->
+        <div id="login" class="page">
+            <div class="auth-container">
+                <div class="auth-form">
+                    <h2 id="auth-title">Login</h2>
+                    <form id="auth-form" onsubmit="handleAuth(event)">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="auth-email" placeholder="your@email.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password</label>
+                            <input type="password" id="auth-password" placeholder="••••••••" required>
+                        </div>
+
+                        <div id="register-fields" style="display: none;">
+                            <div class="form-group">
+                                <label>Username</label>
+                                <input type="text" id="auth-username" placeholder="Choose a username">
+                            </div>
+                            <div class="form-group">
+                                <label>User Type</label>
+                                <select id="auth-type">
+                                    <option value="citizen">Citizen</option>
+                                    <option value="responder">Emergency Responder</option>
+                                    <option value="researcher">Researcher</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn" id="auth-submit">Login</button>
+                    </form>
+
+                    <div class="form-toggle">
+                        <span id="toggle-text">Don't have an account? </span>
+                        <a onclick="toggleAuthMode()">Register here</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>&copy; 2024 Disaster Community Platform. All rights reserved.</p>
+        <p>Real-time disaster alerts and community response coordination</p>
+    </div>
+
+    <script>
+        // ====== DATA MANAGEMENT ======
+        let disasters = JSON.parse(localStorage.getItem('disasters')) || [];
+        let users = JSON.parse(localStorage.getItem('users')) || [];
+        let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+        let isRegisterMode = false;
+
+        // Add sample data if empty
+        if (disasters.length === 0) {
+            disasters = [
+                {
+                    id: 1,
+                    type: 'earthquake',
+                    severity: 'critical',
+                    location: 'Tokyo, Japan',
+                    description: 'Magnitude 7.2 earthquake strikes Tokyo',
+                    affectedPopulation: 15000,
+                    timestamp: new Date().toISOString(),
+                    status: 'active'
+                },
+                {
+                    id: 2,
+                    type: 'flood',
+                    severity: 'high',
+                    location: 'Mumbai, India',
+                    description: 'Severe flooding due to heavy monsoon rains',
+                    affectedPopulation: 8000,
+                    timestamp: new Date(Date.now() - 3600000).toISOString(),
+                    status: 'ongoing'
+                },
+                {
+                    id: 3,
+                    type: 'wildfire',
+                    severity: 'high',
+                    location: 'California, USA',
+                    description: 'Large wildfire spreading rapidly',
+                    affectedPopulation: 5000,
+                    timestamp: new Date(Date.now() - 7200000).toISOString(),
+                    status: 'ongoing'
+                }
+            ];
+            localStorage.setItem('disasters', JSON.stringify(disasters));
+        }
+
+        // ====== NAVIGATION ======
+        function goToPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById(pageName).classList.add('active');
+            
+            document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+            document.querySelector(`[data-page="${pageName}"]`).classList.add('active');
+
+            if (pageName === 'dashboard') {
+                setTimeout(() => renderCharts(), 100);
+            } else if (pageName === 'alerts') {
+                renderAlerts(disasters);
+            }
+
+            window.scrollTo(0, 0);
+        }
+
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const pageName = link.getAttribute('data-page');
+                goToPage(pageName);
+            });
+        });
+
+        // ====== ALERTS PAGE ======
+        function renderAlerts(data) {
+            const list = document.getElementById('alerts-list');
+            list.innerHTML = '';
+
+            if (data.length === 0) {
+                list.innerHTML = '<div class="no-data"><p>✅ No disasters to display</p></div>';
+                return;
+            }
+
+            data.forEach(disaster => {
+                const card = document.createElement('div');
+                card.className = 'alert-card';
+                card.innerHTML = `
+                    <span class="alert-type">${disaster.type.toUpperCase()}</span>
+                    <h3>${disaster.location}</h3>
+                    <div class="alert-meta">
+                        <span class="severity ${disaster.severity}">${disaster.severity}</span>
+                        <span>Status: ${disaster.status}</span>
+                    </div>
+                    <p>${disaster.description}</p>
+                    <small>👥 ${disaster.affectedPopulation} affected • ${new Date(disaster.timestamp).toLocaleDateString()}</small>
+                `;
+                list.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        function applyFilters() {
+            const type = document.getElementById('type-filter').value;
+            const severity = document.getElementById('severity-filter').value;
+            const status = document.getElementById('status-filter').value;
+
+            const filtered = disasters.filter(d =>
+                (type === '' || d.type === type) &&
+                (severity === '' || d.severity === severity) &&
+                (status === '' || d.status === status)
+            );
+
+            renderAlerts(filtered);
+        }
+
+        function clearFilters() {
+            document.getElementById('type-filter').value = '';
+            document.getElementById('severity-filter').value = '';
+            document.getElementById('status-filter').value = '';
+            renderAlerts(disasters);
+        }
+
+        document.getElementById('type-filter')?.addEventListener('change', applyFilters);
+        document.getElementById('severity-filter')?.addEventListener('change', applyFilters);
+        document.getElementById('status-filter')?.addEventListener('change', applyFilters);
+
+        // ====== REPORT PAGE ======
+        function submitReport(event) {
+            event.preventDefault();
+
+            const report = {
+                id: disasters.length + 1,
+                type: document.getElementById('report-type').value,
+                severity: document.getElementById('report-severity').value,
+                location: document.getElementById('report-location').value,
+                description: document.getElementById('report-description').value,
+                affectedPopulation: parseInt(document.getElementById('report-affected').value) || 0,
+                contact: document.getElementById('report-contact').value,
+                timestamp: new Date().toISOString(),
+                status: 'active'
+            };
+
+            disasters.push(report);
+            localStorage.setItem('disasters', JSON.stringify(disasters));
+
+            document.getElementById('report-form').reset();
+            document.getElementById('report-message').innerHTML = 
+                '<div class="success-message">✅ Report submitted successfully! Thank you for helping your community.</div>';
+
+            setTimeout(() => {
+                document.getElementById('report-message').innerHTML = '';
+            }, 4000);
+
+            updateStats();
+        }
+
+        // ====== DASHBOARD PAGE ======
+        let charts = {};
+
+        function renderCharts() {
+            // Type Chart
+            const typeData = {};
+            disasters.forEach(d => {
+                typeData[d.type] = (typeData[d.type] || 0) + 1;
+            });
+
+            const typeCtx = document.getElementById('typeChart')?.getContext('2d');
+            if (typeCtx) {
+                if (charts.typeChart) charts.typeChart.destroy();
+                charts.typeChart = new Chart(typeCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(typeData),
+                        datasets: [{
+                            data: Object.values(typeData),
+                            backgroundColor: [
+                                '#FF6B6B', '#4ECDC4', '#FFE66D', '#95E1D3', '#F38181', '#AA96DA'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            // Severity Chart
+            const severityData = {};
+            disasters.forEach(d => {
+                severityData[d.severity] = (severityData[d.severity] || 0) + 1;
+            });
+
+            const severityCtx = document.getElementById('severityChart')?.getContext('2d');
+            if (severityCtx) {
+                if (charts.severityChart) charts.severityChart.destroy();
+                charts.severityChart = new Chart(severityCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(severityData),
+                        datasets: [{
+                            label: 'Count',
+                            data: Object.values(severityData),
+                            backgroundColor: ['#27ae60', '#f39c12', '#e67e22', '#e74c3c']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            // Status Chart
+            const statusData = {};
+            disasters.forEach(d => {
+                statusData[d.status] = (statusData[d.status] || 0) + 1;
+            });
+
+            const statusCtx = document.getElementById('statusChart')?.getContext('2d');
+            if (statusCtx) {
+                if (charts.statusChart) charts.statusChart.destroy();
+                charts.statusChart = new Chart(statusCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: Object.keys(statusData),
+                        datasets: [{
+                            data: Object.values(statusData),
+                            backgroundColor: ['#e74c3c', '#f39c12', '#27ae60']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            // Timeline Chart
+            const timelineData = {};
+            disasters.forEach(d => {
+                const date = new Date(d.timestamp).toLocaleDateString();
+                timelineData[date] = (timelineData[date] || 0) + 1;
+            });
+
+            const timelineCtx = document.getElementById('timelineChart')?.getContext('2d');
+            if (timelineCtx) {
+                if (charts.timelineChart) charts.timelineChart.destroy();
+                charts.timelineChart = new Chart(timelineCtx, {
+                    type: 'line',
+                    data: {
+                        labels: Object.keys(timelineData),
+                        datasets: [{
+                            label: 'Reports',
+                            data: Object.values(timelineData),
+                            borderColor: '#FF6B6B',
+                            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        }
+
+        function exportData() {
+            const csv = 'Type,Location,Severity,Status,Affected,Timestamp\n' +
+                disasters.map(d => `${d.type},${d.location},${d.severity},${d.status},${d.affectedPopulation},${d.timestamp}`).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'disaster-analytics.csv';
+            a.click();
+        }
+
+        // ====== AUTH PAGE ======
+        function toggleAuthMode() {
+            isRegisterMode = !isRegisterMode;
+            document.getElementById('auth-title').textContent = isRegisterMode ? 'Register' : 'Login';
+            document.getElementById('auth-submit').textContent = isRegisterMode ? 'Create Account' : 'Login';
+            document.getElementById('toggle-text').textContent = isRegisterMode ? 'Already have an account? ' : "Don't have an account? ";
+            document.getElementById('register-fields').style.display = isRegisterMode ? 'block' : 'none';
+        }
+
+        function handleAuth(event) {
+            event.preventDefault();
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+
+            if (isRegisterMode) {
+                const username = document.getElementById('auth-username').value;
+                const userType = document.getElementById('auth-type').value;
+                const user = { email, password, username, userType };
+                users.push(user);
+                localStorage.setItem('users', JSON.stringify(users));
+            }
+
+            currentUser = users.find(u => u.email === email && u.password === password);
+            if (currentUser) {
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                updateUserInfo();
+                goToPage('home');
+                alert('Welcome, ' + (currentUser.username || currentUser.email) + '!');
+            } else {
+                alert('Invalid credentials!');
+            }
+        }
+
+        function updateUserInfo() {
+            const userSection = document.getElementById('user-section');
+            if (currentUser) {
+                userSection.innerHTML = `
+                    <span class="user-info">👤 ${currentUser.username || currentUser.email}</span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                `;
+                if (currentUser.userType === 'researcher') {
+                    document.getElementById('researcher-badge').style.display = 'block';
+                }
+            } else {
+                userSection.innerHTML = '<a class="nav-link" data-page="login">Login/Register</a>';
+                document.getElementById('researcher-badge').style.display = 'none';
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateUserInfo();
+            goToPage('home');
+        }
+
+        // ====== STATS ======
+        function updateStats() {
+            document.getElementById('active-alerts-count').textContent = 
+                disasters.filter(d => d.status === 'active').length;
+            document.getElementById('total-reports-count').textContent = disasters.length;
+            document.getElementById('users-count').textContent = users.length;
+            document.getElementById('responses-count').textContent = 
+                Math.floor(Math.random() * 50) + 10;
+        }
+
+        // ====== INITIALIZATION ======
+        updateStats();
+        updateUserInfo();
+    </script>
+</body>
+</html>
